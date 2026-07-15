@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraveMart | Fresh Groceries</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: linear-gradient(90deg, #27ae60, #2ecc71); }
+        .hero-section { background: white; border-bottom: 1px solid #eee; padding: 40px 0; margin-bottom: 40px; }
+        .product-card { 
+            border: none; 
+            border-radius: 12px; 
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .product-card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1); 
+        }
+        .product-img {
+            height: 180px;
+            width: 100%;
+            object-fit: contain;
+            padding: 20px;
+        }
+        .btn-add { 
+            background-color: #27ae60; 
+            color: white; 
+            border-radius: 25px; 
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .btn-add:hover { background-color: #1e8449; color: white; scale: 1.05; }
+        .category-label { font-size: 0.65rem; color: #27ae60; font-weight: 700; letter-spacing: 0.5px; }
+        
+        .search-container {
+            max-width: 600px;
+            margin: 20px auto 0 auto;
+        }
+        .search-input {
+            border-radius: 30px !important;
+            padding-left: 20px;
+            border: 2px solid #eee;
+        }
+        .search-input:focus {
+            border-color: #27ae60;
+            box-shadow: none;
+        }
+        footer {
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+        .admin-link {
+            color: rgba(255,255,255,0.3);
+            text-decoration: none;
+            font-size: 0.8rem;
+        }
+        .admin-link:hover { color: white; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" href="/"><i class="fas fa-leaf me-2"></i>CraveMart</a>
+            <div class="d-flex align-items-center">
+                {% if user_name %}
+                    <div class="text-white me-3 d-none d-md-block">
+                        <i class="fas fa-user-circle me-1"></i> Hi, <b>{{ user_name }}</b>
+                    </div>
+                    <a href="/logout" class="btn btn-outline-light btn-sm me-3">Logout</a>
+                {% else %}
+                    <a href="/login" class="btn btn-outline-light btn-sm me-3">Login</a>
+                {% endif %}
+
+                <button class="btn btn-light rounded-circle shadow-sm" data-bs-toggle="modal" data-bs-target="#cartModal" id="cartBtn">
+                    <i class="fas fa-shopping-cart text-success"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-section text-center">
+        <div class="container">
+            <h1 class="fw-bold text-dark">Groceries Delivered in Minutes</h1>
+            <p class="text-muted">High quality items from local suppliers at your doorstep.</p>
+            
+            <div class="search-container">
+                <div class="input-group mb-3">
+                    <input type="text" id="productSearch" class="form-control search-input" placeholder="Search for fresh items..." onkeyup="filterProducts()">
+                    <span class="input-group-text bg-white border-start-0" style="border-radius: 0 30px 30px 0; border: 2px solid #eee; border-left: none;">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        <div id="no-results" class="text-center py-5 d-none">
+            <i class="fas fa-search-minus fa-3x text-muted mb-3"></i>
+            <h3 class="text-muted">No items match your search.</h3>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="inventory"></div>
+    </div>
+
+    <div class="modal fade" id="cartModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" style="border-radius: 15px;">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-shopping-basket me-2 text-success"></i>Your Basket</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="cart-items-list">
+                        <p class="text-center text-muted">Your basket is empty.</p>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold fs-5 px-2">
+                        <span>Total:</span>
+                        <span id="cart-total" class="text-success">Rs. 0</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep Shopping</button>
+                    <button type="button" class="btn btn-success px-4" onclick="checkout()" style="border-radius: 25px;">Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container text-center">
+            <p class="mb-1">&copy; 2026 CraveMart Karachi. All rights reserved.</p>
+            <a href="/admin" class="admin-link"><i class="fas fa-lock me-1"></i>Staff Login</a>
+        </div>
+    </footer>
+
+    <script>
+        let cart = [];
+
+        async function fetchStoreItems() {
+            try {
+                const res = await fetch('/products');
+                const products = await res.json();
+                let container = document.getElementById('inventory');
+                container.innerHTML = ""; 
+                
+                products.forEach(p => {
+                    const imgSource = `/static/images/${p.image_url}`;
+                    container.innerHTML += `
+                    <div class="col product-item">
+                        <div class="card h-100 product-card shadow-sm">
+                            <img src="${imgSource}" class="product-img" alt="${p.name}" 
+                                 onerror="this.src='https://via.placeholder.com/200x200?text=${p.name}'">
+                            <div class="card-body pt-0">
+                                <div class="category-label text-uppercase mb-1">${p.category_name}</div>
+                                <h5 class="card-title fw-bold mb-3">${p.name}</h5>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="text-muted small">Price</span>
+                                        <div class="fw-bold fs-5 text-dark">Rs. ${p.price}</div>
+                                    </div>
+                                    <button class="btn btn-add px-3 shadow-sm" onclick="addToCart(${p.product_id}, '${p.name}', ${p.price})">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            } catch (err) {
+                console.error("Error loading products:", err);
+            }
+        }
+
+        function filterProducts() {
+            const searchQuery = document.getElementById('productSearch').value.toLowerCase();
+            const productItems = document.getElementsByClassName('product-item');
+            const noResults = document.getElementById('no-results');
+            let visibleCount = 0;
+
+            Array.from(productItems).forEach(item => {
+                const productName = item.querySelector('.card-title').innerText.toLowerCase();
+                if (productName.includes(searchQuery)) {
+                    item.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    item.classList.add('d-none');
+                }
+            });
+            visibleCount === 0 ? noResults.classList.remove('d-none') : noResults.classList.add('d-none');
+        }
+
+        function addToCart(id, name, price) {
+            let item = cart.find(i => i.id === id);
+            if (item) {
+                item.quantity += 1;
+            } else {
+                cart.push({ id, name, price, quantity: 1 });
+            }
+            updateCartUI();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartBtn = document.getElementById('cartBtn');
+            let totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartBtn.innerHTML = `<i class="fas fa-shopping-cart text-success me-2"></i> ${totalItems}`;
+
+            const list = document.getElementById('cart-items-list');
+            const totalElement = document.getElementById('cart-total');
+            
+            if (cart.length === 0) {
+                list.innerHTML = '<p class="text-center text-muted">Your basket is empty.</p>';
+                totalElement.innerText = "Rs. 0";
+                return;
+            }
+
+            list.innerHTML = ""; 
+            let total = 0;
+            cart.forEach((item, index) => {
+                let itemTotal = parseFloat(item.price) * item.quantity;
+                total += itemTotal;
+                list.innerHTML += `
+                    <div class="d-flex justify-content-between align-items-center mb-3 px-2 border-bottom pb-2">
+                        <div>
+                            <div class="fw-bold">${item.name} x ${item.quantity}</div>
+                            <div class="text-success small">Rs. ${itemTotal.toFixed(2)}</div>
+                        </div>
+                        <button class="btn btn-sm text-danger border-0" onclick="removeFromCart(${index})">
+                            <i class="fas fa-trash-can"></i>
+                        </button>
+                    </div>`;
+            });
+            totalElement.innerText = `Rs. ${total.toFixed(2)}`;
+        }
+
+        async function checkout() {
+            if (cart.length === 0) {
+                alert("Your basket is empty!");
+                return;
+            }
+
+            let total = cart.reduce((sum, item) => sum + (parseFloat(item.price) * item.quantity), 0);
+
+            try {
+                const response = await fetch('/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        cart: cart, 
+                        total_price: total 
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    cart = [];
+                    updateCartUI();
+                    const modalElement = document.getElementById('cartModal');
+                    const modalInstance = bootstrap.Modal.getInstance(modalElement);
+                    if (modalInstance) modalInstance.hide();
+
+                    window.location.href = `/billing?order_id=${result.order_id}`;
+                } else {
+                    const errorData = await response.json();
+                    alert("Checkout Failed: " + (errorData.message || "Error"));
+                }
+            } catch (err) {
+                alert("Server connection failed!");
+            }
+        }
+
+        fetchStoreItems();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

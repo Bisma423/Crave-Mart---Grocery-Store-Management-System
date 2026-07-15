@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CraveMart | Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .admin-sidebar { background: #2c3e50; color: white; min-height: 100vh; }
+        .nav-link { color: rgba(255,255,255,0.7); transition: 0.3s; cursor: pointer; }
+        .nav-link:hover { color: white; background: rgba(255,255,255,0.1); }
+        .nav-link.active { background: #27ae60 !important; color: white !important; }
+        .stat-card { border: none; border-radius: 10px; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .low-stock { background-color: #ffdada !important; color: #c0392b; font-weight: bold; }
+        .thumb-img { width: 40px; height: 40px; object-fit: contain; border-radius: 5px; background: #eee; }
+        .admin-section { display: none; }
+        .admin-section.active-section { display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-2 d-none d-md-block admin-sidebar p-3">
+            <h4 class="fw-bold mb-4 text-success"><i class="fas fa-leaf me-2"></i>CraveMart</h4>
+            <ul class="nav flex-column" id="admin-nav">
+                <li class="nav-item">
+                    <a class="nav-link active p-3 rounded mb-2" onclick="showSection('product-section', this)">
+                        <i class="fas fa-boxes me-2"></i> Inventory
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link p-3 rounded mb-2" onclick="showSection('orders-section', this)">
+                        <i class="fas fa-shopping-cart me-2"></i> Orders
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link p-3 rounded mb-2" onclick="showSection('supplier-section', this)">
+                        <i class="fas fa-truck-loading me-2"></i> Suppliers
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link p-3 rounded mb-2" onclick="showSection('customer-section', this)">
+                        <i class="fas fa-users me-2"></i> Customers
+                    </a>
+                </li>
+                <li class="nav-item mt-5">
+                    <a class="nav-link p-3 rounded border border-success text-success text-center" href="/">
+                        <i class="fas fa-external-link-alt me-2"></i> View Store
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <main class="col-md-10 ms-sm-auto px-md-4 py-4">
+            
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card stat-card bg-success text-white p-3 shadow-sm border-0">
+                        <h6 class="text-uppercase small fw-bold">Total Revenue</h6>
+                        <h2 id="stat-sales" class="mb-0">Rs. 0</h2>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stat-card bg-danger text-white p-3 shadow-sm border-0">
+                        <h6 class="text-uppercase small fw-bold">Low Stock Items</h6>
+                        <h2 id="stat-low-stock" class="mb-0">0</h2>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stat-card bg-primary text-white p-3 shadow-sm border-0">
+                        <h6 class="text-uppercase small fw-bold">Total Orders</h6>
+                        <h2 id="stat-orders" class="mb-0">0</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div id="product-section" class="admin-section active-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h2 fw-bold">Inventory Management</h1>
+                    <button class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                        <i class="fas fa-plus me-2"></i>Add New Product
+                    </button>
+                </div>
+
+                <div class="card shadow-sm border-0 mb-5">
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Image</th>
+                                    <th>Product Name</th>
+                                    <th>Category</th>
+                                    <th>Price (Rs.)</th>
+                                    <th>Stock</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-inventory-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="orders-section" class="admin-section">
+                <h2 class="h2 fw-bold mb-4">Recent Transactions</h2>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Date & Time</th>
+                                    <th>Total Amount</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-orders-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="supplier-section" class="admin-section">
+                <h2 class="h2 fw-bold mb-4">Supplier Directory</h2>
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold text-success mb-3">Add New Supplier</h5>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label small text-muted">Supplier Name</label>
+                                <input type="text" id="supName" class="form-control" placeholder="e.g., Green Farms">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small text-muted">Phone Number</label>
+                                <input type="text" id="supContact" class="form-control" placeholder="e.g., 0300-1234567">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-success w-100" onclick="addNewSupplier()">
+                                    <i class="fas fa-plus me-2"></i>Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Supplier Name</th>
+                                    <th>Phone Number</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-supplier-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="customer-section" class="admin-section">
+                <h2 class="h2 fw-bold mb-4">Customer Management</h2>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Address</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-customer-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Order Details #<span id="detail-order-id"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Date:</strong> <span id="detail-order-date"></span></p>
+                <p><strong>Total:</strong> Rs. <span id="detail-order-total"></span></p>
+                <table class="table table-bordered">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-items-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content p-3">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addProductForm">
+                <div class="mb-3">
+                    <label class="form-label">Product Name</label>
+                    <input type="text" id="pName" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select id="pCat" class="form-select" required></select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Price (Rs.)</label>
+                        <input type="number" id="pPrice" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Stock Quantity</label>
+                        <input type="number" id="pStock" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Image Filename (e.g., apple.jpg)</label>
+                    <input type="text" id="pImg" class="form-control" placeholder="item.jpg">
+                </div>
+                <button type="submit" class="btn btn-success w-100">Save Product</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // CORE NAVIGATION LOGIC
+    function showSection(sectionId, element) {
+        document.querySelectorAll('.admin-section').forEach(sec => {
+            sec.classList.remove('active-section');
+        });
+        document.getElementById(sectionId).classList.add('active-section');
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        element.classList.add('active');
+
+        if (sectionId === 'supplier-section') loadSuppliers();
+        if (sectionId === 'customer-section') loadCustomers();
+        if (sectionId === 'product-section') {
+            loadAdminInventory();
+            loadDashboardStats(); 
+        }
+        if (sectionId === 'orders-section') loadOrders();
+    }
+
+    // LOAD DASHBOARD STATS
+    async function loadDashboardStats() {
+        try {
+            const res = await fetch('/admin_stats');
+            const data = await res.json();
+            document.getElementById('stat-sales').innerText = `Rs. ${data.total_sales.toFixed(2)}`;
+            document.getElementById('stat-low-stock').innerText = data.low_stock;
+            document.getElementById('stat-orders').innerText = data.total_orders;
+        } catch (err) { console.error("Error loading stats:", err); }
+    }
+
+    // UPDATED: ORDERS LOGIC (FIXED total_price)
+    async function loadOrders() {
+        try {
+            const res = await fetch('/get_orders');
+            const data = await res.json();
+            const table = document.getElementById('admin-orders-table');
+            table.innerHTML = data.map(o => `
+                <tr>
+                    <td>#${o.order_id}</td> 
+                    <td>${new Date(o.order_date).toLocaleString()}</td>
+                    <td class="fw-bold text-success">Rs. ${o.total_price}</td> 
+                    <td><span class="badge bg-success">Completed</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-success" onclick="viewOrderDetails(${o.order_id}, '${o.order_date}', ${o.total_price})">
+                            <i class="fas fa-eye me-1"></i> View Details
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error("Error loading orders:", err); }
+    }
+
+    // UPDATED: VIEW DETAILS LOGIC
+    async function viewOrderDetails(orderId, date, total) {
+        try {
+            const res = await fetch(`/get_order_items/${orderId}`);
+            const items = await res.json();
+            
+            document.getElementById('detail-order-id').innerText = orderId;
+            document.getElementById('detail-order-date').innerText = date;
+            document.getElementById('detail-order-total').innerText = total;
+            
+            const itemsBody = document.getElementById('order-items-body');
+            itemsBody.innerHTML = items.map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>Rs. ${item.price}</td>
+                    <td>Rs. ${(item.quantity * item.price).toFixed(2)}</td>
+                </tr>
+            `).join('');
+            
+            const detailModal = new bootstrap.Modal(document.getElementById('orderDetailsModal'));
+            detailModal.show();
+        } catch (err) { console.error("Error fetching order details:", err); }
+    }
+
+    // INVENTORY LOGIC
+    async function loadAdminInventory() {
+        try {
+            const res = await fetch('/products');
+            const products = await res.json();
+            const table = document.getElementById('admin-inventory-table');
+            table.innerHTML = products.map(p => {
+                const stockClass = p.stock_quantity < 10 ? 'low-stock' : '';
+                const warningIcon = p.stock_quantity < 10 ? '<i class="fas fa-exclamation-triangle me-1"></i>' : '';
+                return `
+                    <tr class="${stockClass}">
+                        <td>#${p.product_id}</td>
+                        <td><img src="/static/images/${p.image_url}" class="thumb-img" onerror="this.src='https://via.placeholder.com/40x40?text=?'"></td>
+                        <td class="fw-bold">${p.name}</td>
+                        <td><span class="badge bg-light text-dark">${p.category_name}</span></td>
+                        <td>Rs. ${p.price}</td>
+                        <td>${warningIcon}${p.stock_quantity}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="alterProduct(${p.product_id}, ${p.price}, ${p.stock_quantity})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${p.product_id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        } catch (err) { console.error("Failed to load inventory:", err); }
+    }
+
+    async function deleteProduct(id) {
+        if(confirm("Are you sure you want to delete this product?")) {
+            const response = await fetch(`/delete_product/${id}`, { method: 'POST' });
+            if (response.ok) {
+                loadAdminInventory();
+                loadDashboardStats();
+            }
+        }
+    }
+
+    async function alterProduct(id, currentPrice, currentStock) {
+        const newPrice = prompt("Enter new price (Rs.):", currentPrice);
+        const newStock = prompt("Enter new stock quantity:", currentStock);
+        if (newPrice !== null && newStock !== null) {
+            const response = await fetch(`/update_product/${id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ price: newPrice, stock: newStock })
+            });
+            if (response.ok) {
+                loadAdminInventory();
+                loadDashboardStats();
+            }
+        }
+    }
+
+    async function loadCustomers() {
+        try {
+            const res = await fetch('/get_customers');
+            const data = await res.json();
+            document.getElementById('admin-customer-table').innerHTML = data.map(c => `
+                <tr>
+                    <td>#${c.customer_id}</td>
+                    <td>${c.name}</td>
+                    <td>${c.email || 'N/A'}</td>
+                    <td>${c.phone || 'N/A'}</td>
+                    <td>${c.address || 'N/A'}</td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadSuppliers() {
+        try {
+            const res = await fetch('/get_suppliers');
+            const data = await res.json();
+            document.getElementById('admin-supplier-table').innerHTML = data.map(s => `
+                <tr>
+                    <td>#${s.supplier_id}</td>
+                    <td class="fw-bold">${s.supplier_name}</td>
+                    <td>${s.contact_no || '---'}</td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function addNewSupplier() {
+        const name = document.getElementById('supName').value;
+        const contact = document.getElementById('supContact').value;
+        if(!name || !contact) return alert("Fill all fields.");
+        const res = await fetch('/add_supplier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, contact })
+        });
+        if (res.ok) {
+            document.getElementById('supName').value = "";
+            document.getElementById('supContact').value = "";
+            loadSuppliers();
+        }
+    }
+
+    async function loadCategories() {
+        const res = await fetch('/get_categories');
+        const categories = await res.json();
+        document.getElementById('pCat').innerHTML = categories.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join('');
+    }
+
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById('pName').value,
+            price: document.getElementById('pPrice').value,
+            stock: document.getElementById('pStock').value,
+            category_id: document.getElementById('pCat').value,
+            image_url: document.getElementById('pImg').value
+        };
+        const response = await fetch('/add_product', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (response.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+            loadAdminInventory();
+            loadDashboardStats();
+        }
+    });
+
+    // INITIALIZE
+    loadDashboardStats();
+    loadAdminInventory();
+    loadCategories();
+</script>
+</body>
+</html>
